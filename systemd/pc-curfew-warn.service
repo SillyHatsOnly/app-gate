@@ -1,0 +1,7 @@
+[Unit]
+Description=Warn about PC curfew poweroff in 5 minutes
+
+[Service]
+Type=oneshot
+Environment=DISPLAY=:0
+ExecStart=%h/.local/bin/pc-curfew-warn

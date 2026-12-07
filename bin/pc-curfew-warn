@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Warn that the PC will power off in 5 minutes (daily curfew).
+set -euo pipefail
+
+export DISPLAY="${DISPLAY:-:0}"
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+if [[ -z "${DBUS_SESSION_BUS_ADDRESS:-}" && -S "${XDG_RUNTIME_DIR}/bus" ]]; then
+  export DBUS_SESSION_BUS_ADDRESS="unix:path=${XDG_RUNTIME_DIR}/bus"
+fi
+
+/usr/bin/notify-send \
+  --urgency=critical \
+  --expire-time=300000 \
+  --app-name="Curfew" \
+  "Выключение через 5 минут" \
+  "В 20:05 компьютер будет принудительно выключен. Сохрани работу."

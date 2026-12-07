@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily curfew warning at 20:00
+
+[Timer]
+OnCalendar=*-*-* 20:00:00
+Persistent=true
+AccuracySec=1s
+Unit=pc-curfew-warn.service
+
+[Install]
+WantedBy=timers.target

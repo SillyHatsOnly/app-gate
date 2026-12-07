@@ -1,0 +1,6 @@
+[Unit]
+Description=Force PC poweroff at daily curfew
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/pc-curfew-poweroff

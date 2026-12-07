@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily curfew poweroff at 20:05
+
+[Timer]
+OnCalendar=*-*-* 20:05:00
+Persistent=true
+AccuracySec=1s
+Unit=pc-curfew-poweroff.service
+
+[Install]
+WantedBy=timers.target

@@ -17,7 +17,7 @@ WEEKDAY_DAILY_BUDGET=30
 WEEKEND_MAX_MINUTES=20
 WEEKEND_DAILY_BUDGET=120
 DEFAULT_DELAY_MINUTES=10
-DEFAULT_COOLDOWN_MINUTES=180
+DEFAULT_COOLDOWN_MINUTES=120
 DEFAULT_PHRASE="i need telegram"
 
 mkdir -p "$STATE_DIR"
@@ -62,7 +62,7 @@ current_mode() {
       if (( n < 9 * 60 )); then echo ban
       elif (( n < 10 * 60 )); then echo open
       elif (( n < 19 * 60 )); then echo strict
-      elif (( n < 20 * 60 + 30 )); then echo open
+      elif (( n < 20 * 60 )); then echo open
       else echo ban
       fi
       ;;
@@ -71,7 +71,7 @@ current_mode() {
       elif (( n < 5 * 60 )); then echo open
       elif (( n < 9 * 60 )); then echo ban
       elif (( n < 19 * 60 )); then echo strict
-      elif (( n < 20 * 60 + 30 )); then echo open
+      elif (( n < 20 * 60 )); then echo open
       else echo ban
       fi
       ;;
@@ -529,7 +529,7 @@ cmd_install() {
 FLATPAK_ID=org.telegram.desktop
 CONFIRM_PHRASE="i need telegram"
 UNLOCK_DELAY_MINUTES=10
-UNLOCK_COOLDOWN_MINUTES=180
+UNLOCK_COOLDOWN_MINUTES=120
 EOF
     chmod 444 "$CONFIG" || true
     echo "wrote $CONFIG (chmod 444)"

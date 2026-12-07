@@ -1,7 +1,7 @@
 # App Gate
 
 Schedule-gated launchers for Linux desktop apps — friction against impulse
-opens (Telegram, emulators, etc.).
+opens (Telegram, emulators, etc.) — plus an optional daily PC curfew.
 
 This repo contains:
 
@@ -9,6 +9,7 @@ This repo contains:
 |------|------|
 | **`tg-gate`** | Opinionated Telegram gate: weekday/weekend modes, delayed unlock, daily budget, cooldown |
 | **`app-gate`** | Generic multi-app gate: simple `WINDOWS` + optional unlock per app |
+| **`pc-curfew-*`** | Daily desktop curfew: notify at 20:00, force poweroff at 20:05 |
 
 Built as a pet project after a long workday + Telegram/Instagram loop.
 
@@ -20,7 +21,7 @@ Built as a pet project after a long workday + Telegram/Instagram loop.
 
 - Linux (`bash`, `systemd --user`)
 - `~/.local/bin` on your `PATH`
-- Optional: `notify-send`, `zenity`
+- Optional: `notify-send`, `zenity`, `busctl` (logind poweroff)
 - For Telegram: Flatpak (`org.telegram.desktop`)
 
 ---
@@ -39,6 +40,16 @@ This symlinks:
 
 - `~/.local/bin/app-gate`
 - `~/.local/bin/tg-gate`
+- `~/.local/bin/pc-curfew-warn`
+- `~/.local/bin/pc-curfew-poweroff`
+
+and (by default) installs + enables the daily curfew user timers.
+
+Skip curfew:
+
+```bash
+./install.sh --no-curfew
+```
 
 If `~/.local/bin` is missing from `PATH`, add to `~/.bashrc`:
 
@@ -81,6 +92,7 @@ app-gate genymotion status
 ```bash
 tg-gate uninstall          # timer + desktop; keeps config
 app-gate uninstall genymotion
+systemctl --user disable --now pc-curfew-warn.timer pc-curfew-poweroff.timer
 ```
 
 ---
@@ -96,8 +108,8 @@ Modes: **ban** (no access) · **open** (free) · **strict** / **weekend** (unloc
 | 00:00–09:00 | ban |
 | 09:00–10:00 | open |
 | 10:00–19:00 | strict |
-| 19:00–20:30 | open |
-| 20:30–24:00 | ban |
+| 19:00–20:00 | open |
+| 20:00–24:00 | ban |
 
 ### Tuesday / Thursday
 
@@ -107,8 +119,8 @@ Modes: **ban** (no access) · **open** (free) · **strict** / **weekend** (unloc
 | 03:00–05:00 | open (early tourism) |
 | 05:00–09:00 | ban |
 | 09:00–19:00 | strict |
-| 19:00–20:30 | open |
-| 20:30–24:00 | ban |
+| 19:00–20:00 | open |
+| 20:00–24:00 | ban |
 
 ### Saturday / Sunday
 
@@ -121,10 +133,11 @@ All day: **weekend** mode.
 | Max unlock slice | **5 min** | **20 min** |
 | Daily budget | **30 min** | **120 min** |
 | Unlock delay | **10 min** after phrase | same |
-| Cooldown after unlock | **3 hours** | same |
+| Cooldown after unlock | **2 hours** | same |
 
 Schedule logic is **hardcoded** in `bin/tg-gate` (not in the config file), so
 editing windows via a quick `nano` impulse does not reopen the old bypass.
+Cooldown minutes live in `~/.config/tg-gate/config` (`UNLOCK_COOLDOWN_MINUTES`).
 
 ### Unlock flow
 
@@ -137,7 +150,7 @@ tg-gate unlock 5
 tg-gate unlock-confirm
     → unlock becomes active for N minutes
     → prints remaining daily budget (total − used)
-    → after expiry: kill + 3h cooldown
+    → after expiry: kill + 2h cooldown
 ```
 
 No PIN. After every successful unlock you see:
@@ -159,6 +172,41 @@ tg-gate install | uninstall
 ```
 
 Audit log: `~/.local/state/tg-gate/audit.log`
+
+---
+
+## PC curfew (daily poweroff)
+
+Every day (including weekends):
+
+| Time | Action |
+|------|--------|
+| **20:00** | Desktop notification: computer will shut down in 5 minutes |
+| **20:05** | Forced poweroff via `logind` (`busctl` → `PowerOff`) |
+
+Scripts:
+
+- `bin/pc-curfew-warn` → `notify-send` (critical)
+- `bin/pc-curfew-poweroff` → `busctl` / `systemctl poweroff`
+
+Units (copied to `~/.config/systemd/user/` by `./install.sh`):
+
+- `pc-curfew-warn.timer` / `.service`
+- `pc-curfew-poweroff.timer` / `.service`
+
+```bash
+# status
+systemctl --user list-timers | grep pc-curfew
+
+# test warning only (does not power off)
+systemctl --user start pc-curfew-warn.service
+
+# disable
+systemctl --user disable --now pc-curfew-warn.timer pc-curfew-poweroff.timer
+```
+
+Requires an active graphical user session (`DISPLAY`, session D-Bus). User
+linger helps timers fire reliably: `loginctl enable-linger $USER`.
 
 ---
 
@@ -219,13 +267,18 @@ systemd --user timer (every minute)
 ```text
 bin/app-gate                 # generic multi-app CLI
 bin/tg-gate                  # Telegram schedule + strict unlock
+bin/pc-curfew-warn           # 20:00 notification
+bin/pc-curfew-poweroff       # 20:05 forced poweroff
 examples/
   generic.conf
   telegram.conf              # simple app-gate profile
   tg-gate.config             # sample ~/.config/tg-gate/config
   genymotion.conf
-systemd/                     # documented unit templates for app-gate@
-install.sh                   # link CLIs + print fresh-system steps
+systemd/
+  app-gate@.service|.timer   # templates for generic app-gate
+  pc-curfew-warn.*           # daily warn at 20:00
+  pc-curfew-poweroff.*       # daily poweroff at 20:05
+install.sh                   # link CLIs + optional curfew timers
 README.md
 LICENSE
 ```
